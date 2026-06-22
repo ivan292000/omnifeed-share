@@ -4,7 +4,55 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>OmniFeed - Partage d'article</title>
-    <meta name="description" content="Ouvrez cet article dans l'application OmniFeed pour une lecture épurée et assistée par IA.">
+    <meta name="description" content="Ouvrez cet article dans l'application OmniFeed.">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" id="og-title" content="OmniFeed - Partage d'article">
+    <meta property="og:description" id="og-description" content="Découvrez cet article partagé depuis OmniFeed.">
+    <meta property="og:image" id="og-image" content="SnapNewsIcons-iOS-Default-1024x1024@1x.png">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" id="twitter-title" content="OmniFeed - Partage d'article">
+    <meta name="twitter:description" id="twitter-description" content="Découvrez cet article partagé depuis OmniFeed.">
+    <meta name="twitter:image" id="twitter-image" content="SnapNewsIcons-iOS-Default-1024x1024@1x.png">
+
+    <!-- Favicon / App Icon -->
+    <link rel="icon" type="image/png" href="SnapNewsIcons-iOS-Default-1024x1024@1x.png">
+
+    <!-- Dynamic Metadata Sync -->
+    <script>
+        (function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const title = urlParams.get('title');
+            const imageUrl = urlParams.get('imageUrl');
+            
+            if (title) {
+                const decodedTitle = decodeURIComponent(title);
+                document.title = decodedTitle + " | OmniFeed";
+                
+                // Update title tags
+                const ogTitle = document.getElementById('og-title');
+                if (ogTitle) ogTitle.setAttribute('content', decodedTitle);
+                
+                const twTitle = document.getElementById('twitter-title');
+                if (twTitle) twTitle.setAttribute('content', decodedTitle);
+            }
+            
+            if (imageUrl) {
+                const decodedImageUrl = decodeURIComponent(imageUrl);
+                
+                // Update image tags
+                const ogImage = document.getElementById('og-image');
+                if (ogImage) ogImage.setAttribute('content', decodedImageUrl);
+                
+                const twImage = document.getElementById('twitter-image');
+                if (twImage) twImage.setAttribute('content', decodedImageUrl);
+            }
+        })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -329,10 +377,12 @@
             </div>
 
             <h1>OmniFeed</h1>
-            <div class="tagline">Lecteur de flux intelligent</div>
 
             <!-- Dynamic Article Content -->
             <div class="article-preview">
+                <div id="article-image-container" style="display: none; margin-bottom: 16px; border-radius: 14px; overflow: hidden; height: 180px; border: 1px solid rgba(255, 255, 255, 0.08);">
+                    <img id="article-image" src="" alt="Aperçu de l'article" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
                 <div class="preview-label">Partagé avec vous</div>
                 <div id="article-title" class="preview-title">Chargement de l'article...</div>
             </div>
@@ -357,7 +407,7 @@
             <a id="web-fallback-btn" class="btn btn-secondary" href="#">Continuer dans le navigateur</a>
 
             <div class="footer-note">
-                OmniFeed rassemble vos sources d'actualités préférées et les résume grâce à l'intelligence artificielle locale.
+                OmniFeed rassemble vos sources d'actualités préférées en une seule application.
             </div>
         </div>
     </div>
@@ -375,6 +425,18 @@
         const articleSource = getQueryParam('source');
         const articleCategory = getQueryParam('category');
         const articleImageUrl = getQueryParam('imageUrl');
+
+        // Update UI with article image
+        const imgContainerEl = document.getElementById('article-image-container');
+        const imgEl = document.getElementById('article-image');
+        if (articleImageUrl) {
+            try {
+                imgEl.src = decodeURIComponent(articleImageUrl);
+                imgContainerEl.style.display = 'block';
+            } catch (e) {
+                console.error("Error decoding imageUrl:", e);
+            }
+        }
 
         // Update UI with article title
         const titleEl = document.getElementById('article-title');
