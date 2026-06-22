@@ -341,7 +341,7 @@
             <div class="divider">ou téléchargez l'app</div>
 
             <!-- Action 2: App Store Download Link -->
-            <a href="https://apps.apple.com/us/app/omnifeed/id6767548533" class="app-store-btn" target="_blank" rel="noopener">
+            <a id="app-store-badge" href="https://apps.apple.com/us/app/omnifeed/id6767548533" class="app-store-btn" target="_blank" rel="noopener">
                 <!-- SVG Official App Store badge to avoid external dependencies -->
                 <svg style="height: 48px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);" viewBox="0 0 135 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <rect width="135" height="40" rx="8" fill="black" stroke="#A1A1AA" stroke-width="0.5"/>
@@ -370,6 +370,9 @@
         const rawUrl = getQueryParam('url');
         const articleId = getQueryParam('id');
         const articleTitle = getQueryParam('title');
+        const articleSource = getQueryParam('source');
+        const articleCategory = getQueryParam('category');
+        const articleImageUrl = getQueryParam('imageUrl');
 
         // Update UI with article title
         const titleEl = document.getElementById('article-title');
@@ -396,18 +399,45 @@
 
         // Deep linking scheme
         // Target URI format: omnifeed://open-article?id=UUID&url=URL
-        let deepLinkUrl = "omnifeed://";
+        const isDebug = getQueryParam('debug') === 'true' || getQueryParam('debug') === '1' || getQueryParam('env') === 'debug';
+        const scheme = isDebug ? "omnifeed-debug://" : "omnifeed://";
+        
+        let deepLinkUrl = scheme;
         if (articleId) {
-            deepLinkUrl = "omnifeed://open-article?id=" + encodeURIComponent(articleId);
+            deepLinkUrl = scheme + "open-article?id=" + encodeURIComponent(articleId);
             if (rawUrl) {
                 deepLinkUrl += "&url=" + encodeURIComponent(rawUrl);
             }
+            if (articleTitle) {
+                deepLinkUrl += "&title=" + encodeURIComponent(articleTitle);
+            }
+            if (articleSource) {
+                deepLinkUrl += "&source=" + encodeURIComponent(articleSource);
+            }
+            if (articleCategory) {
+                deepLinkUrl += "&category=" + encodeURIComponent(articleCategory);
+            }
+            if (articleImageUrl) {
+                deepLinkUrl += "&imageUrl=" + encodeURIComponent(articleImageUrl);
+            }
         } else if (rawUrl) {
-            deepLinkUrl = "omnifeed://open-url?url=" + encodeURIComponent(rawUrl);
+            deepLinkUrl = scheme + "open-url?url=" + encodeURIComponent(rawUrl);
+        }
+
+        // Copy to clipboard helper
+        function copyToClipboard() {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(deepLinkUrl).then(() => {
+                    console.log("Lien de partage copié dans le presse-papiers.");
+                }).catch(err => {
+                    console.error("Erreur de copie dans le presse-papiers: ", err);
+                });
+            }
         }
 
         // Redirection trigger
         function tryOpenApp() {
+            copyToClipboard();
             window.location.href = deepLinkUrl;
         }
 
@@ -417,8 +447,9 @@
             setTimeout(tryOpenApp, 500);
         });
 
-        // Set up manual button click
+        // Set up manual button clicks
         document.getElementById('open-app-btn').addEventListener('click', tryOpenApp);
+        document.getElementById('app-store-badge').addEventListener('click', copyToClipboard);
     </script>
 </body>
 </html>
