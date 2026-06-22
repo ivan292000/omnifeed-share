@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniFeed - Partage d'article</title>
+    <meta name="description" content="Ouvrez cet article dans l'application OmniFeed pour une lecture épurée et assistée par IA.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF7B00;
+            --primary-glow: rgba(255, 123, 0, 0.45);
+            --secondary: #9F2BFF;
+            --secondary-glow: rgba(159, 43, 255, 0.35);
+            --bg-dark: #09090B;
+            --card-bg: rgba(18, 18, 22, 0.65);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-main: #F4F4F5;
+            --text-muted: #A1A1AA;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 24px;
+        }
+
+        /* Ambient mesh background */
+        .ambient-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow-1 {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            top: -150px;
+            left: -100px;
+            background: radial-gradient(circle, var(--primary-glow) 0%, rgba(9,9,11,0) 70%);
+            filter: blur(60px);
+            animation: float-slow 12s infinite alternate ease-in-out;
+        }
+
+        .glow-2 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            bottom: -200px;
+            right: -100px;
+            background: radial-gradient(circle, var(--secondary-glow) 0%, rgba(9,9,11,0) 70%);
+            filter: blur(80px);
+            animation: float-slow 16s infinite alternate-reverse ease-in-out;
+        }
+
+        @keyframes float-slow {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, 30px) scale(1.1); }
+        }
+
+        /* Container */
+        .container {
+            width: 100%;
+            max-width: 520px;
+            z-index: 2;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fade-in-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fade-in-up {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Glassmorphism Card */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border-color);
+            border-radius: 28px;
+            padding: 40px 32px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+        }
+
+        /* Logo and App Identity */
+        .logo-container {
+            width: 84px;
+            height: 84px;
+            background: linear-gradient(135deg, #FF7B00 0%, #9F2BFF 100%);
+            border-radius: 22px;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(255, 123, 0, 0.3), inset 0 2px 4px rgba(255,255,255,0.2);
+            position: relative;
+        }
+
+        .logo-svg {
+            width: 48px;
+            height: 48px;
+            fill: none;
+            stroke: white;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFF 60%, #A1A1AA 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .tagline {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 24px;
+        }
+
+        /* Dynamic Article Title Box */
+        .article-preview {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 32px;
+            text-align: left;
+            transition: all 0.3s ease;
+        }
+
+        .article-preview:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .preview-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .preview-title {
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--text-main);
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Interactive Buttons */
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 56px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border: none;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #FF7B00 0%, #E06C00 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 123, 0, 0.3);
+            margin-bottom: 16px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 123, 0, 0.45);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Official Apple App Store Badge */
+        .app-store-btn {
+            display: inline-block;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            margin-bottom: 24px;
+            height: 48px;
+        }
+
+        .app-store-btn:hover {
+            transform: scale(1.03);
+        }
+
+        .app-store-btn img {
+            height: 100%;
+            border-radius: 6px;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            margin: 16px 0 24px;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .divider:not(:empty)::before {
+            margin-right: 12px;
+        }
+
+        .divider:not(:empty)::after {
+            margin-left: 12px;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Footer info */
+        .footer-note {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 24px;
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .card {
+                padding: 32px 20px;
+                border-radius: 24px;
+            }
+            h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg">
+        <div class="glow-1"></div>
+        <div class="glow-2"></div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <!-- App Logo -->
+            <div class="logo-container">
+                <svg class="logo-svg" viewBox="0 0 24 24">
+                    <!-- Custom clean news feed / wifi-inspired logo icon -->
+                    <path d="M4 11a9 9 0 0 1 9 9" />
+                    <path d="M4 4a16 16 0 0 1 16 16" />
+                    <circle cx="5" cy="19" r="1" fill="white" />
+                </svg>
+            </div>
+
+            <h1>OmniFeed</h1>
+            <div class="tagline">Lecteur de flux intelligent</div>
+
+            <!-- Dynamic Article Content -->
+            <div class="article-preview">
+                <div class="preview-label">Partagé avec vous</div>
+                <div id="article-title" class="preview-title">Chargement de l'article...</div>
+            </div>
+
+            <!-- Action 1: Open in App -->
+            <button id="open-app-btn" class="btn btn-primary">Ouvrir dans l'application</button>
+
+            <div class="divider">ou téléchargez l'app</div>
+
+            <!-- Action 2: App Store Download Link -->
+            <a href="https://apps.apple.com/app/omnifeed/id123456789" class="app-store-btn" target="_blank" rel="noopener">
+                <!-- SVG Official App Store badge to avoid external dependencies -->
+                <svg style="height: 48px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);" viewBox="0 0 135 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="135" height="40" rx="8" fill="black" stroke="#A1A1AA" stroke-width="0.5"/>
+                    <path d="M21.1 19.8c.0-2.8 2.3-4.2 2.4-4.3-1.3-1.9-3.3-2.2-4-2.2-1.7-.2-3.4 1-4.3 1-.9 0-2.3-1-3.7-1-1.9 0-3.6 1.1-4.6 2.8-2 3.5-.5 8.7 1.4 11.5.9 1.4 2 2.9 3.5 2.8 1.5-.1 2-.9 3.8-.9s2.3.9 3.8.9c1.5 0 2.5-1.4 3.4-2.8 1.1-1.6 1.5-3.1 1.6-3.2-.1 0-3-1.1-3-4.5zM17.7 11c.8-1 1.3-2.4 1.1-3.8-1.2.1-2.7.8-3.5 1.8-.8.9-1.4 2.3-1.2 3.7 1.3.1 2.7-.7 3.6-1.7z" fill="white"/>
+                    <text x="38" y="16" fill="white" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="500" letter-spacing="0.2">Télécharger dans l'</text>
+                    <text x="38" y="28" fill="white" font-family="-apple-system, sans-serif" font-size="12" font-weight="bold">App Store</text>
+                </svg>
+            </a>
+
+            <!-- Action 3: View in Browser fallback -->
+            <a id="web-fallback-btn" class="btn btn-secondary" href="#">Continuer dans le navigateur</a>
+
+            <div class="footer-note">
+                OmniFeed rassemble vos sources d'actualités préférées et les résume grâce à l'intelligence artificielle locale.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parse Query Parameters
+        function getQueryParam(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        const rawUrl = getQueryParam('url');
+        const articleId = getQueryParam('id');
+        const articleTitle = getQueryParam('title');
+
+        // Update UI with article title
+        const titleEl = document.getElementById('article-title');
+        if (articleTitle) {
+            titleEl.textContent = decodeURIComponent(articleTitle);
+        } else if (rawUrl) {
+            try {
+                const hostname = new URL(rawUrl).hostname;
+                titleEl.textContent = "Article de " + hostname.replace('www.', '');
+            } catch (e) {
+                titleEl.textContent = "Consulter l'article partagé";
+            }
+        } else {
+            titleEl.textContent = "Partager des articles avec OmniFeed";
+        }
+
+        // Configure direct web browser link
+        const webBtn = document.getElementById('web-fallback-btn');
+        if (rawUrl) {
+            webBtn.href = decodeURIComponent(rawUrl);
+        } else {
+            webBtn.style.display = 'none';
+        }
+
+        // Deep linking scheme
+        // Target URI format: omnifeed://open-article?id=UUID&url=URL
+        let deepLinkUrl = "omnifeed://";
+        if (articleId) {
+            deepLinkUrl = "omnifeed://open-article?id=" + encodeURIComponent(articleId);
+            if (rawUrl) {
+                deepLinkUrl += "&url=" + encodeURIComponent(rawUrl);
+            }
+        } else if (rawUrl) {
+            deepLinkUrl = "omnifeed://open-url?url=" + encodeURIComponent(rawUrl);
+        }
+
+        // Redirection trigger
+        function tryOpenApp() {
+            window.location.href = deepLinkUrl;
+        }
+
+        // Auto-redirect on load
+        window.addEventListener('DOMContentLoaded', () => {
+            // Wait 500ms to let page render, then try launching the app
+            setTimeout(tryOpenApp, 500);
+        });
+
+        // Set up manual button click
+        document.getElementById('open-app-btn').addEventListener('click', tryOpenApp);
+    </script>
+</body>
+</html>
